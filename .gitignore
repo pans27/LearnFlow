@@ -19,3 +19,8 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local credential handoff for the final submission; never commit secrets or its archive.
+/submission-credentials.md
+/submission-credentials.zip
+/submission-credentials.tar.gz

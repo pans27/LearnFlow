@@ -2770,10 +2770,7 @@ paths:
               schema:
                 anyOf:
                 - $ref: '#/components/schemas/Submission'
-                - type: object
-                  nullable: true
-                  enum:
-                  - null
+                - enum: [null]
         '400':
           description: Invalid input
           content:
@@ -4208,12 +4205,10 @@ components:
           - active
           - archived
         role:
-          type: string
-          enum:
-          - instructor
-          - student
-          - null
-          nullable: true
+          anyOf:
+          - type: string
+            enum: [instructor, student]
+          - enum: [null]
       required: ["id", "name", "courseCode", "description", "status"]
     BulkEnrollmentRequest:
       type: object
@@ -4357,29 +4352,37 @@ components:
       - gradesVisible
       - maxMark
       properties:
-        id: &id001
+        id:
           type: integer
           format: int32
           minimum: 1
           maximum: 2147483647
-        courseId: *id001
-        createdBy: *id001
-        title: &id002
+        courseId:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        createdBy:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        title:
           type: string
           minLength: 1
           maxLength: 200
-        description: &id003
+        description:
           type: string
           nullable: true
           maxLength: 20000
-        dueAt: &id004
+        dueAt:
           type: string
           format: date-time
           nullable: true
-        isVisible: &id005
+        isVisible:
           type: boolean
           default: false
-        allowResubmission: &id006
+        allowResubmission:
           type: boolean
           default: false
         createdAt:
@@ -4404,11 +4407,24 @@ components:
       required:
       - title
       properties:
-        title: *id002
-        description: *id003
-        dueAt: *id004
-        isVisible: *id005
-        allowResubmission: *id006
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+          maxLength: 20000
+        dueAt:
+          type: string
+          format: date-time
+          nullable: true
+        isVisible:
+          type: boolean
+          default: false
+        allowResubmission:
+          type: boolean
+          default: false
         gradesVisible:
           type: boolean
           description: Release stored marks to students; instructors and admins can always see marks.
@@ -4460,10 +4476,26 @@ components:
       - student
       - mark
       properties:
-        id: *id001
-        courseId: *id001
-        assignmentId: *id001
-        studentId: *id001
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        courseId:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        assignmentId:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+        studentId:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
         originalFilename:
           type: string
         submittedAt:
@@ -4476,7 +4508,11 @@ components:
           - name
           - email
           properties:
-            id: *id001
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+              maximum: 2147483647
             name:
               type: string
             email:
@@ -4991,9 +5027,10 @@ components:
         required: [role]
         properties:
           role:
-            type: string
-            nullable: true
-            enum: [student, instructor, null]
+            anyOf:
+            - type: string
+              enum: [student, instructor]
+            - enum: [null]
             description: Current user's course role, or null for an administrator without membership.
     Dashboard:
       type: object
