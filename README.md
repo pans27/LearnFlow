@@ -292,7 +292,12 @@ For this report, verification on **December 3, 2026** passed the backend typeche
 
 For a live walkthrough, provision an instructor and two students, enroll them, and perform the announcement, assignment, quiz, and PDF-search steps above. Confirm that grades stay hidden until release, a late submission fails, and a student's private PDF is absent from another student's search. Live S3 upload, preview, download, and extraction require the real bucket credentials and should be demonstrated separately from mocked tests.
 
-### Credentials sent to TA
+### Credential handoff
+
+**Credentials sent to TA.**
+
+The backend `.env` file has been sent separately to the TA in a password-protected archive. Extract the file and place it at `Backend/.env` before following the startup instructions. Credentials are not included in this repository.
+
 
 ## AI Assistance and Verification
 
