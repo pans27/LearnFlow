@@ -9,7 +9,7 @@ LearnFlow is a full-stack course workspace for students, instructors, and admini
 | Team member | Student number | Preferred active email |
 | --- | --- | --- |
 | Huiying Yu | 1012487667 | **huiying.yu@mail.utoronto.ca** |
-| Carla Pan | 1005884884 | **[Add preferred email]** |
+| Carla Pan | 1005884884 | **carla.pan@mail.utoronto.ca** |
 | Xiyue Wang | 1001093791 | **[Add preferred email]** |
 
 ## Motivation
