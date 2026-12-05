@@ -292,15 +292,7 @@ For this report, verification on **December 3, 2026** passed the backend typeche
 
 For a live walkthrough, provision an instructor and two students, enroll them, and perform the announcement, assignment, quiz, and PDF-search steps above. Confirm that grades stay hidden until release, a late submission fails, and a student's private PDF is absent from another student's search. Live S3 upload, preview, download, and extraction require the real bucket credentials and should be demonstrated separately from mocked tests.
 
-### Credential handoff
-
-**Credentials sent to TA: Not yet sent.**
-
-The locally ignored `submission-credentials.md` organizes the configuration and account credentials needed for evaluation. Complete its placeholders, place it in a password-protected `.zip` or `.tar.gz` archive, and send the archive to **xindan.zhang@mail.utoronto.ca**. Send its password in a separate email, as required by the course instructions. After both emails are sent, update this status. Do not commit the credential file, archive, passwords, or access keys.
-
-### Deployment information
-
-The reproducible deployment described here is the local Docker API/PostgreSQL stack with a Vite frontend. **No hosted application URL has been supplied for this report.**
+### Credentials sent to TA
 
 ## AI Assistance and Verification
 
