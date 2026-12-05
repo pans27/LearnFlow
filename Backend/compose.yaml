@@ -19,6 +19,9 @@ services:
   api:
     build: .
     stop_grace_period: 80s
+    env_file:
+      - path: .env
+        required: false
     environment:
       AWS_REGION: ${AWS_REGION:-}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-}
