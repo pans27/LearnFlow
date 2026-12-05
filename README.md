@@ -57,37 +57,99 @@ flowchart LR
     Runner -->|Pages and job status| DB
     Browser -->|Temporary preview or download URL| S3
 ```
+### Architecture choice
 
-### Data and request organization
+Separating React and Express establishes a clear boundary between browser interaction and server-side processing. Frontend and backend work can proceed against agreed REST API contracts, while permission checks and business rules remain centralized in the backend. The tradeoff is additional coordination of request formats, response types, authentication, and development configuration.
 
-All application tables use one PostgreSQL schema, `learnflow`. Course-owned records carry `course_id`; we do not create a database schema for each course. Composite foreign keys prevent records such as submissions or resource pages from referencing a parent in another course. SQL constraints validate states, dates, attempts, and marks; generated search vectors and a GIN index support page-text search.
+The architecture diagram is a high-level view. The extraction runner belongs to the API process, and PDF parsing executes in a separate Node worker thread rather than an independent service. File previews and downloads can travel directly from S3 to the browser after the API authorizes access and generates a temporary signed URL.
 
-Backend requests pass through routing, session/current-user checks, permission checks, body/ID validation, controllers, services, and database functions. Domain types live in `Backend/src/types/`. Controllers format HTTP responses; services coordinate permissions and business rules; database modules contain Prisma operations and the SQL needed for database-specific behavior.
+### Frontend implementation
 
-Transactions keep related writes atomic. Targeted locks protect attempt limits, submission replacement, extraction-job claims, and administrator/enrollment invariants. Ordinary course-content writes do not take a course-wide lock. S3 and PostgreSQL cannot share one transaction, so uploads use cleanup attempts when a later database operation fails.
+Students and instructors share a course layout with common navigation, while available actions depend on the user's role in the selected course. React Router organizes course selection, overview pages, course tools, and detail views through shared layouts and nested routes. Administrators use a separate management interface and inspect course content through read-only views.
 
-## Features and Course Requirement Coverage
+Reusable React components provide navigation, buttons, dialogs, and feedback messages. Tailwind CSS and responsive CSS control styling and layout adaptation. Local component state manages form values, dialog visibility, editing modes, and loading indicators. Authentication information is shared through Context so that different components can use the current account information without maintaining independent copies.
 
-| Requirement or objective | Implemented feature |
+Typed service functions encapsulate HTTP requests and adapt backend data for page components. Successful responses update the displayed data, while failures produce error feedback. Loading and submission states distinguish an operation in progress from a completed action. TypeScript makes expected data structures explicit during development, but it does not replace runtime validation or backend authorization.
+
+Frontend controls reflect course roles and content states, such as draft, published, submitted, and results released. These controls guide users; they are not the security boundary. Protected operations and private data are independently checked by the API.
+
+### Backend implementation
+
+The Express backend separates routing, middleware, controllers, services, and database access. Routes connect HTTP methods and paths to handlers. Middleware loads sessions and accounts, validates request data, and applies route-level access checks. Controllers format HTTP responses, services enforce business rules and coordinate storage operations, and database modules contain Prisma operations and database-specific SQL.
+
+Business rules include assessment availability, deadlines, attempt limits, submission ownership, resubmission permissions, and grade visibility. Unreleased marks and feedback are filtered from student-facing responses rather than merely hidden by the frontend.
+
+Quiz submission illustrates how these layers work together. The frontend sends answers to the API, which validates availability and attempt limits. Finalization uploads an answer JSON file to S3, rechecks submission conditions, and commits the answers, object key, submission state, and automatic marks to PostgreSQL. Automatic grading uses the validated submitted answers; questions requiring manual grading remain pending. Result visibility is controlled separately, and the result endpoint retrieves archived answers alongside stored grading information for the frontend.
+
+Transactions keep related database writes atomic. Targeted locks coordinate operations that must preserve shared invariants, such as quiz attempt limits, assignment replacement, extraction-job claims, and administrator/enrollment changes. Ordinary content writes do not serialize all activity through a course-wide lock. The OpenAPI specification documents endpoint paths, payloads, responses, and errors.
+
+### Database and cloud storage
+
+All application tables use one PostgreSQL schema, `learnflow`. Course-owned records carry `course_id`; the application does not create a separate database schema for each course. Users and courses have a many-to-many relationship through enrollments, which store each user's course-specific role. Courses have associated announcements, assessments, and resources, while submissions connect students to assessments.
+
+Primary keys identify records, and foreign keys preserve their relationships. Composite foreign keys prevent records such as submissions or resource pages from referencing a parent in another course. Unique constraints prevent duplicate relationships and attempt numbers, while SQL checks validate supported states, dates, and numeric values. Indexes support common course queries and PDF text search.
+
+PostgreSQL stores structured records, submission answers, grades, file metadata, and extracted page text. S3 stores original resource PDFs, assignment PDFs, and finalized quiz-answer JSON files. Database records contain object keys linking them to S3 objects. In the current quiz implementation, answers remain in PostgreSQL as well as in the finalized S3 file; the result endpoint reads the S3 copy.
+
+The bucket remains private. After checking access, the backend generates signed URLs valid for 300 seconds, with inline or attachment disposition for preview and download. S3 operations cannot participate in a PostgreSQL transaction, so the backend attempts object cleanup when an upload succeeds but the following database operation fails. Cleanup failures are logged and remain a limitation requiring follow-up.
+
+### Authentication and authorization
+
+Passwords are stored as salted scrypt hashes rather than plaintext. Successful login creates a PostgreSQL session and issues a signed JWT containing the session ID, user ID, and expiration time. The token is stored in an HttpOnly cookie with SameSite=Lax; the Secure attribute is enabled in production.
+
+Protected requests verify the JWT signature and expiration, check the corresponding database session, and load the active account. Database-backed sessions allow logout and password changes to revoke access before a token expires. Administrator-provisioned accounts must change their temporary password before accessing protected course and administration operations.
+
+Authorization combines administrator status, course membership, course role, ownership, and content visibility. A regular user can be an instructor in one course and a student in another. Administrators manage users, courses, and enrollments but have read-only course access and cannot participate as course members. Submission and result endpoints also enforce ownership and grade-release rules.
+
+### PDF processing and search
+
+The frontend sends a PDF and its metadata to the API. After checking permissions and validating the file, the backend uploads it to private S3 storage and creates the resource record and pending extraction job in one database transaction. If the transaction fails, it attempts to remove the uploaded object.
+
+The API-managed runner claims eligible jobs and coordinates processing asynchronously. Private S3 reads occur outside database transactions, and document bytes are passed to a dedicated worker thread running unpdf. The parser extracts existing text page by page and returns ordered page numbers and text. Empty or image-only pages retain their page entries with empty text. The thread does not access PostgreSQL; the backend persists the returned pages, page count, and completed job/resource status in a transaction.
+
+PostgreSQL generates English full-text search vectors from stored page text, and a GIN index supports searches. The API applies course access and resource visibility checks and returns matching resources, page numbers, and plain-text snippets for the frontend to display. Searches use previously extracted text rather than reparsing the PDF.
+
+Processing is bounded by a 10 MB document limit, a 500-page limit, and download and parsing deadlines. Failed jobs can be retried up to their configured attempt limit. Attempt checks prevent stale results from overwriting newer processing state, and results are discarded if the resource was deleted. OCR, automatic recovery of jobs interrupted in `processing`, and real-time push notifications are not implemented.
+
+## Features and Requirement Coverage
+
+### Core application features
+
+**Course workspace and announcements.** Users select a course and access a shared layout for its overview, announcements, assessments, and resources. The overview brings recent updates and upcoming work together. Instructors can create, edit, hide, and delete announcements, while students receive only content visible to them.
+
+**Quizzes and grading.** Instructors create unpublished drafts, configure questions, points, availability, and attempt limits, then publish the quiz. Students can save draft answers and finalize permitted attempts before the deadline. The quiz builder supports single-choice, multiple-choice, and short-answer questions. Choice questions use answer keys for automatic grading, while short answers are manually graded. Submission, scoring, and result release are separate states, allowing instructors to control when students receive marks and feedback.
+
+**Assignments and submissions.** Instructors create and publish assignments with instructions, deadlines, maximum marks, and resubmission settings. Students submit PDFs and can replace their current submission when permitted; replacement clears the previous mark. Instructors identify submissions by student, preview or download files, save marks, and release grades. Assignment submissions retain the current version rather than a version history, and written assignment feedback is not currently supported.
+
+**Resource sharing and file access.** Instructors upload PDF course materials, while students contribute shared or private PDF notes. Authorized users can preview and download files through temporary signed URLs. Original files remain in private S3 storage, and resource records associate them with their course and owner.
+
+**Administration.** Administrators manage users, courses, and enrollments through a separate interface. They can archive or reactivate courses and inspect course content without participating as students or instructors. Course-content operations remain read-only for administrator accounts.
+
+### Advanced feature 1: Authentication and authorization
+
+LearnFlow uses administrator-provisioned accounts, email/password login, and a required first-password change. Database-backed sessions allow logout and password changes to revoke access. Protected requests verify the authentication token and session before loading the current account.
+
+Authorization depends on administrator status, course enrollment, course role, and resource ownership. A regular user can have different roles in different courses. Students cannot access peers' submissions, hidden announcements, or unreleased grades. Frontend controls reflect these permissions, but the backend independently enforces them when APIs are called directly. These checks make authentication and authorization part of the application workflows rather than only a login screen.
+
+### Advanced feature 2: PDF processing and content search
+
+Resource uploads trigger background processing that extracts existing PDF text page by page. Processing status is persisted so the interface can distinguish resources awaiting extraction from those ready for content search.
+
+Users search within the current course and receive matching resources, page numbers, and text snippets. Search respects resource visibility, including private student notes. This extends cloud file handling beyond upload and download by deriving searchable content from the uploaded files.
+
+The current implementation supports text-based PDFs, with a 10 MB upload limit and a 500-page parsing limit. It does not perform OCR on image-only scans. Processing status is retrieved through HTTP polling; the application does not claim real-time push notifications.
+
+### Course requirement coverage
+
+| Course requirement | Implementation in LearnFlow |
 | --- | --- |
-| TypeScript frontend and backend | React UI and Express server are implemented in TypeScript; small verification scripts use JavaScript |
-| React, Tailwind, and a component library | React pages use Tailwind, responsive layouts, and Radix-based reusable components |
-| Relational database | PostgreSQL stores accounts, enrollment, content, assessments, submissions, sessions, and extraction jobs |
-| Cloud file handling | S3 stores resource PDFs, assignment submissions, and finalized quiz-answer JSON; metadata links objects to database records |
-| Separate frontend/backend architecture | REST APIs connect the browser to Express; OpenAPI documents routes, payloads, and errors |
-| **Advanced feature 1: authentication and authorization** | Login, required first-password change, revocable sessions, protected pages/APIs, course roles, ownership, and read-only administrator inspection |
-| **Advanced feature 2: file handling and processing** | Background PDF parsing produces searchable page text, with bounded processing, persisted job states, and course/visibility-aware full-text search |
-| Coherent learning workflow | Course dashboards, announcements, resources, assignments, quizzes, grading, and administration share account and enrollment data |
-
-Accounts are administrator-provisioned: there is **no public self-registration endpoint**. The selected advanced features are authentication/authorization and file processing. Processing status is fetched through HTTP; we do not claim WebSocket updates, PostgreSQL notifications, or real-time collaboration.
-
-### Assessment behavior
-
-Assignments have instructions, visibility, a deadline, a maximum mark, resubmission permission, and grade visibility. Each student retains one current PDF submission. Allowed reuploads replace the current file and timestamp and clear its previous mark. The API permits bonus marks above the maximum. Quiz attempts retain separate history, saved drafts, per-question marks, and private finalized answer files in S3.
-
-Quiz questions support textboxes and multiple choice. Multiple choice can require one selection or allow several. A supplied answer key enables automatic grading; otherwise the instructor grades manually. Choice grading compares the exact option set, ignoring selection order. Keyed text answers use trimmed, case-sensitive equality. The current quiz builder supplies keys for choice questions and leaves short answers for manual grading; the API also supports keyed textboxes and unkeyed choice questions.
-
-Instructors can inspect each student's latest submitted work with their identity. Students cannot access peers' submissions. Answer keys remain private, and unreleased grades are filtered by the API rather than merely hidden in the interface.
+| TypeScript frontend and backend | React interface and Express application code |
+| React, Tailwind CSS, and a component library | Shared layouts, responsive styling, and Radix-based reusable UI components |
+| Persistent relational storage | PostgreSQL records for users, courses, enrollments, content, assessments, and submissions |
+| Cloud file handling | Private S3 storage with authorized uploads, previews, and downloads |
+| Frontend–backend integration | REST APIs supporting connected course, assessment, and resource workflows |
+| Advanced feature: authentication and authorization | Revocable sessions, course roles, ownership checks, and protected APIs |
+| Advanced feature: file handling and processing | Background PDF text extraction and course-scoped full-text search |
 
 ## User Guide
 
