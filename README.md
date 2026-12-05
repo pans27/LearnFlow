@@ -238,7 +238,7 @@ The locally ignored `submission-credentials.md` organizes the configuration and 
 
 ### Deployment information
 
-The reproducible deployment described here is the local Docker API/PostgreSQL stack with a Vite frontend. **No hosted application URL has been supplied for this report.** If a public deployment is included in the submission, add its URL and hosting details here. A production host also needs frontend static hosting, an API reverse proxy, HTTPS, appropriate secrets, and database/network configuration; the development proxy is not a production deployment.
+The reproducible deployment described here is the local Docker API/PostgreSQL stack with a Vite frontend. **No hosted application URL has been supplied for this report.**
 
 ## AI Assistance and Verification
 
@@ -274,6 +274,4 @@ LearnFlow implements the selected stack and two advanced features through connec
 
 ## Video Demo
 
-**Video URL: [Add the 2–5 minute demo URL before submission].**
-
-Record with team members' own voices; do not use AI-generated narration. Show account/course setup, an instructor/student assessment flow, grade release, and a real PDF upload/search/preview. Include the application URL or localhost context and ensure the instructor and TAs can access the video without requesting permission.
+**Video URL: [(https://youtu.be/z9RlmFsWmRY)].**
