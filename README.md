@@ -46,12 +46,14 @@ We use **Option B: separate React frontend and Express backend**, communicating 
 
 ```mermaid
 flowchart LR
-    Browser[React frontend] -->|REST and session cookie| API[Express API]
+    Browser[React frontend] -->|REST and session cookie| API
+    subgraph Backend[Backend]
+        API[Express API]
+        Runner[Async extraction runner<br/>worker thread: unpdf]
+    end
     API -->|Prisma and SQL| DB[(PostgreSQL 18)]
     API -->|Uploads and private reads| S3[(AWS S3)]
-    API --> Runner[Asynchronous extraction runner]
-    Runner -->|PDF bytes| Thread[Worker thread: unpdf]
-    Thread -->|Page text| Runner
+    Runner -->|PDF bytes| S3
     Runner -->|Pages and job status| DB
     Browser -->|Temporary preview or download URL| S3
 ```
