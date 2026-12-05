@@ -59,13 +59,14 @@ Use Node.js 24 and run from `Backend`. Start only PostgreSQL in Docker:
 
 ```powershell
 docker compose up -d --wait db
-Copy-Item .env.example .env
 npm ci
 npm run prisma:generate
 npm run db:deploy
 npm run typecheck
 npm run dev
 ```
+
+Use the emailed `.env` as `Backend/.env` for local development too. For a personal setup without the emailed file, copy `.env.example` instead and fill in valid S3 credentials.
 
 If you changed `DB_PORT`, also update the port in `.env`'s `DATABASE_URL`.
 Stop the API container first (`docker compose stop api`) if it occupies port 3000.
@@ -91,7 +92,10 @@ Optional `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_PASSWORD` environment variable
 override creation values; the password must contain 16–128 characters. Only a
 salted hash is stored, with `isAdmin=true`, `isActive=true`, and
 `mustChangePassword=true`. Login and the required first-login password replacement are implemented through
-the auth endpoints.
+the auth endpoints. When `DEFAULT_ADMIN_PASSWORD` is set in the emailed
+`Backend/.env`, it is the initial password and the administrator must still
+change it at first login. The override only applies when creating the account;
+rerunning the seed preserves the existing password.
 
 The seed hash format is `scrypt$16384$8$1$<salt-hex>$<key-hex>`, using Node's
 `scrypt` with N=16384, r=8, p=1, and a 64-byte key. Pass the salt's hex text as the

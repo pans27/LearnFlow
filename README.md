@@ -137,13 +137,7 @@ Instructors review the latest finalized attempt per student and can inspect know
 
 ### Prerequisites and configuration
 
-Install **Node.js 24**, npm, Git, and Docker Desktop with Docker Compose. Obtain access to a private S3 bucket. Commands below use PowerShell and assume the repository root as the starting directory; do not overwrite an existing local environment file.
-
-```powershell
-Copy-Item Backend/.env.example Backend/.env
-```
-
-Edit `Backend/.env` with the bucket's `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. The sample bucket name is not a substitute for valid credentials. The IAM identity needs `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the bucket's objects. Keep objects private: the browser previews/downloads through temporary signed URLs. No public bucket access is needed.
+Install **Node.js 24**, npm, Git, and Docker Desktop with Docker Compose. Commands below use PowerShell and assume the repository root as the starting directory. For the TA setup, use the `.env` file emailed separately: save or copy it to `Backend/.env` (create the `Backend` folder if needed). Do not use `Backend/.env.example` for the TA setup; it has no AWS credentials. Keep the emailed file private and do not commit it. The supplied AWS identity needs `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on the configured private bucket. No public bucket access is needed.
 
 | Setting | Purpose |
 | --- | --- |
@@ -165,7 +159,7 @@ Invoke-RestMethod http://127.0.0.1:3000/api/health
 docker compose exec -T api npm run db:check
 ```
 
-Startup applies committed Prisma migrations before launching Express. The seed creates `admin@learnflow.local` if absent and prints a generated temporary password only on creation. Re-running it preserves an existing account and password; it is not a password-recovery command. A fresh seed creates only the administrator, not demonstration courses or student/instructor accounts.
+Startup applies committed Prisma migrations before launching Express. The seed creates `admin@learnflow.local` if absent and prints a generated temporary password only on creation. If `DEFAULT_ADMIN_PASSWORD` is set in `Backend/.env`, that value is used as the initial password, and the administrator must still change it at first login. This setting only applies when creating the account. Re-running the seed preserves an existing account and password; it is not a password-recovery command. A fresh seed creates only the administrator, not demonstration courses or student/instructor accounts.
 
 PostgreSQL data persists in the named `postgres18_data` volume. `docker compose down` stops the stack while preserving that volume; do not add `-v` when retaining data. Rebuild the API after backend source or dependency changes. Use `docker compose logs api` to inspect startup and processing errors. `/api/health` checks HTTP liveness; `db:check` verifies the database connection separately.
 
@@ -177,7 +171,7 @@ npm ci
 Copy-Item .env.example .env.local
 ```
 
-Set `Frontend/.env.local` to:
+Set `Frontend/.env.local` to the following local frontend settings (the backend `.env` is separate):
 
 ```dotenv
 VITE_USE_MOCK=false
