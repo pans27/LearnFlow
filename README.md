@@ -1,6 +1,6 @@
 # LearnFlow — ECE 1724 Final Report
 
-LearnFlow is a full-stack course workspace for students, instructors, and administrators. It brings announcements, learning resources, assignments, and quizzes into one interface, with searchable PDF text and role-specific assessment workflows.
+LearnFlow is a course workspace for students, instructors, and administrators. It brings announcements, learning resources, assignments, and quizzes into one interface, with searchable PDF text and role-specific workflows.
 
 ## Team Information
 
