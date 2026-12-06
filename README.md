@@ -169,6 +169,8 @@ Administrators can archive/reactivate courses and inspect course content, but ca
 
 After signing in as an enrolled regular account, choose a course from `/courses`. Its dashboard shows up to five recent announcements, five upcoming assessments, and five recent resources. Students see their own submission state. Instructors also see active-assessment submission rates and management controls. Regular users cannot enter archived courses; administrators can inspect them read-only.
 
+<img src="docs/images/Overview.png" alt="Student course overview" width="600">
+
 ### 4. Publish announcements
 
 As an instructor, open **Announcements**, create a title and message, and choose visibility. Visible announcements appear in the student feed and dashboard. Instructors can edit, hide, or delete them. The API supports cursor pagination; student requests do not expose hidden announcements.
@@ -181,6 +183,8 @@ Search for a distinctive phrase from a text-based PDF. Search results show match
 
 For a privacy check, upload a private note as one student and search for its text as another student. The second account must not receive that resource. Image-only scans remain empty text because OCR is not implemented.
 
+<img src="docs/images/Resources.png" alt="PDF content search" width="600">
+
 ### 6. Create, submit, and grade assignments
 
 As an instructor, open **Assignments**, create a private draft with instructions, deadline, maximum score, and resubmission settings, then use **Publish assignment**. The current UI locks content editing after publication; the backend still permits authorized metadata updates.
@@ -189,6 +193,8 @@ As a student, upload a PDF before the deadline. A second upload is accepted only
 
 The instructor opens the submission list, identifies students by name/email, previews or downloads their PDFs, and saves marks. Use **Edit** to change a saved mark and **Publish grades** to release results after current submissions are graded. Students then see their own mark and maximum. The browser score input uses the assignment maximum as its bound; bonus marks above that maximum are supported through the grading API. Assignment grading currently stores a numeric mark without written feedback.
 
+<img src="docs/images/Assignment.png" alt="Assignment submission" width="600">
+
 ### 7. Create, attempt, and grade quizzes
 
 As an instructor, create a private quiz draft, add questions and point values, configure opening/deadline times and maximum attempts, then publish it. Choose single-choice, multiple-choice, or short-answer questions. Choice questions in the builder require correct options; short answers are manually graded.
@@ -196,6 +202,8 @@ As an instructor, create a private quiz draft, add questions and point values, c
 As a student, start the quiz, enter answers, save a draft, and resume it before the deadline. Repeated saves reuse one reserved attempt. Finalization makes answers immutable; starting another permitted attempt uses the next attempt number. Attempts cannot exceed the instructor's limit, including under concurrent requests.
 
 Instructors review the latest finalized attempt per student and can inspect known older attempts by ID. Automatically graded question marks are combined with manual marks and optional feedback. An aggregate score is available once every question is graded. Choice-only quizzes can release results immediately; mixed quizzes support instructor release through **Publish grades**. Until release, student responses do not contain marks or feedback. Students can inspect their own attempt history.
+
+<img src="docs/images/Quiz.png" alt="Instructor quiz grading and feedback" width="600">
 
 ## Development Guide
 
